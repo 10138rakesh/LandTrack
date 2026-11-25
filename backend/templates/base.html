@@ -1,0 +1,36 @@
+{% load static %}<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}LandTrack{% endblock %} · LandTrack</title>
+  <link rel="stylesheet" href="{% static 'portal/css/portal.css' %}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{% url 'portal:dashboard' %}">LandTrack <span>portal</span></a>
+  {% if user.is_authenticated %}
+  <nav aria-label="Main">
+    <a href="{% url 'portal:dashboard' %}">Dashboard</a>
+    <a href="{% url 'portal:parcel_list' %}">Parcels</a>
+    <a href="{% url 'portal:case_list' %}">Cases</a>
+    {% if role == "Administrator" or role == "District Officer" %}
+      {% if user_district %}<a href="{% url 'portal:district_report' user_district.code %}">District report</a>{% endif %}
+    {% endif %}
+    {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin</a>{% endif %}
+  </nav>
+  <div class="usernav">
+    <a href="{% url 'portal:profile' %}">{{ user.get_full_name|default:user.username }}</a>
+    <span class="role">{{ role|default:"No role" }}{% if user_district %} · {{ user_district.name }}{% endif %}</span>
+    <form method="post" action="{% url 'portal:logout' %}">{% csrf_token %}<button class="link" type="submit">Sign out</button></form>
+  </div>
+  {% endif %}
+</header>
+<main class="container">
+  {% include "portal/partials/_messages.html" %}
+  {% block content %}{% endblock %}
+</main>
+<footer class="footer">LandTrack is a college project prototype. All names, records, map boundaries and statistics are synthetic demonstration data.</footer>
+{% block scripts %}{% endblock %}
+</body>
+</html>

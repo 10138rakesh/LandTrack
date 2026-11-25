@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Case #{{ case.id }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Case #{{ case.id }} {% include "portal/partials/_status_badge.html" with status=case.status label=case.get_status_display %}</h1>
+  <a href="{% url 'portal:case_list' %}">&laquo; All cases</a>
+</div>
+<div class="grid-2">
+  <section class="card">
+    <h2>Parcel &amp; project</h2>
+    <dl class="details">
+      <dt>Project</dt><dd>{{ case.project.project_code }} — {{ case.project.name }}</dd>
+      <dt>Purpose</dt><dd>{{ case.project.purpose }}</dd>
+      <dt>Parcel</dt><dd><a href="{% url 'portal:parcel_detail' parcel.id %}">{{ parcel.parcel_code }}</a> (survey {{ parcel.survey_number }})</dd>
+      <dt>Location</dt><dd>{{ parcel.village }}, {{ parcel.district.name }}</dd>
+      <dt>Owner</dt><dd>{{ parcel.owner_name }}</dd>
+      <dt>Area</dt><dd>{{ parcel.area_acres|floatformat:2 }} acres · {{ parcel.get_land_type_display }}</dd>
+      <dt>Proposed compensation</dt><dd>{% if case.proposed_compensation is not None %}{{ case.proposed_compensation|floatformat:2 }}{% else %}—{% endif %}</dd>
+      <dt>Assigned officer</dt><dd>{{ case.assigned_officer.username|default:"Unassigned" }}</dd>
+      <dt>Latest remarks</dt><dd>{{ case.review_remarks|default:"—"|linebreaksbr }}</dd>
+    </dl>
+  </section>
+
+  <section class="card">
+    <h2>Status timeline</h2>
+    <ol class="timeline">
+      {% for h in history %}
+      <li>
+        {% if h.previous_status %}{{ h.previous_status|label }} → {% endif %}<b>{% include "portal/partials/_status_badge.html" with status=h.new_status %}</b>
+        <small>{{ h.created_at|date:"j M Y, H:i" }} · {{ h.changed_by.get_full_name|default:h.changed_by.username }}</small>
+        {% if h.remarks %}<p>{{ h.remarks }}</p>{% endif %}
+      </li>
+      {% empty %}<li class="empty">No history recorded.</li>{% endfor %}
+    </ol>
+  </section>
+</div>
+
+<section class="card">
+  <h2>Documents</h2>
+  {% for doc in documents %}
+    {% if forloop.first %}<div class="table-wrap"><table><thead><tr><th>Type</th><th>File</th><th>Uploaded</th><th>Status</th><th>Remarks</th>{% if is_staff_user %}<th>Verify</th>{% endif %}</tr></thead><tbody>{% endif %}
+    <tr>
+      <td>{{ doc.get_document_type_display }}</td>
+      <td><a href="{% url 'portal:document_download' doc.id %}">{{ doc.original_name|default:"download" }}</a></td>
+      <td>{{ doc.created_at|date:"j M Y" }} by {{ doc.uploaded_by.username }}</td>
+      <td>{% include "portal/partials/_status_badge.html" with status=doc.verification_status label=doc.get_verification_status_display %}</td>
+      <td>{{ doc.review_remarks|default:"—" }}</td>
+      {% if is_staff_user %}
+      <td>
+        <form method="post" action="{% url 'portal:document_verify' doc.id %}" class="inline-form">
+          {% csrf_token %}
+          <select name="verification_status" aria-label="Verification status">
+            <option value="PENDING"{% if doc.verification_status == "PENDING" %} selected{% endif %}>Pending</option>
+            <option value="VERIFIED"{% if doc.verification_status == "VERIFIED" %} selected{% endif %}>Verified</option>
+            <option value="REJECTED"{% if doc.verification_status == "REJECTED" %} selected{% endif %}>Rejected</option>
+          </select>
+          <input type="text" name="review_remarks" value="{{ doc.review_remarks }}" placeholder="Remarks" aria-label="Remarks">
+          <button class="btn small" type="submit">Save</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+    {% if forloop.last %}</tbody></table></div>{% endif %}
+  {% empty %}<p class="empty">No documents uploaded yet.</p>{% endfor %}
+
+  <h3>Upload a supporting document</h3>
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="upload">
+    {% include "portal/partials/_form_fields.html" with form=upload_form %}
+    <button class="btn" type="submit">Upload</button>
+    <small class="muted">PDF, JPG or PNG, up to 5 MB.</small>
+  </form>
+</section>
+
+{% if is_staff_user %}
+<section class="card">
+  <h2>Officer review</h2>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="review">
+    {% include "portal/partials/_form_fields.html" with form=review_form %}
+    <button class="btn" type="submit">Save review</button>
+  </form>
+</section>
+{% endif %}
+{% endblock %}

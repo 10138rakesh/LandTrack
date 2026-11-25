@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ parcel.parcel_code }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Parcel {{ parcel.parcel_code }}</h1>
+  <div class="actions">
+    {% if can_modify %}
+      <a class="btn" href="{% url 'portal:parcel_edit' parcel.id %}">Edit</a>
+      <form method="post" action="{% url 'portal:parcel_delete' parcel.id %}" onsubmit="return confirm('Delete this parcel?');">
+        {% csrf_token %}<button class="btn danger" type="submit">Delete</button>
+      </form>
+    {% endif %}
+  </div>
+</div>
+<div class="grid-2">
+  <section class="card">
+    <h2>Details</h2>
+    <dl class="details">
+      <dt>Survey number</dt><dd>{{ parcel.survey_number }}</dd>
+      <dt>District</dt><dd>{{ parcel.district.name }} ({{ parcel.district.code }})</dd>
+      <dt>Village</dt><dd>{{ parcel.village }}</dd>
+      <dt>Owner</dt><dd>{{ parcel.owner_name }}</dd>
+      <dt>Owner contact</dt><dd>{{ parcel.owner_contact|default:"—" }}</dd>
+      <dt>Area</dt><dd>{{ parcel.area_acres|floatformat:2 }} acres</dd>
+      <dt>Land type</dt><dd>{{ parcel.get_land_type_display }}</dd>
+      <dt>Verification</dt><dd>{% include "portal/partials/_status_badge.html" with status=parcel.verification_status label=parcel.get_verification_status_display %}</dd>
+      <dt>Registered</dt><dd>{{ parcel.created_at|date:"j M Y" }} by {{ parcel.created_by.username }}</dd>
+    </dl>
+  </section>
+  <section class="card">
+    <h2>Boundary (GeoJSON)</h2>
+    <svg id="outline" class="outline" viewBox="0 0 200 200" role="img" aria-label="Parcel outline"></svg>
+    {{ parcel.geometry|json_script:"geometry-data" }}
+    <details><summary>Show raw GeoJSON</summary><pre>{{ parcel.geometry }}</pre></details>
+  </section>
+</div>
+<section class="card">
+  <h2>Acquisition cases</h2>
+  {% for case in cases %}
+    {% if forloop.first %}<table><thead><tr><th>Case</th><th>Project</th><th>Status</th></tr></thead><tbody>{% endif %}
+    <tr><td><a href="{% url 'portal:case_detail' case.id %}">#{{ case.id }}</a></td><td>{{ case.project.project_code }} — {{ case.project.name }}</td>
+        <td>{% include "portal/partials/_status_badge.html" with status=case.status label=case.get_status_display %}</td></tr>
+    {% if forloop.last %}</tbody></table>{% endif %}
+  {% empty %}<p class="empty">This parcel is not part of any acquisition project.</p>{% endfor %}
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'portal/js/outline.js' %}"></script>{% endblock %}

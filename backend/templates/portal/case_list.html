@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Cases{% endblock %}
+{% block content %}
+<div class="page-head"><h1>Acquisition cases <small class="muted">({{ total }})</small></h1></div>
+<form method="get" class="filters card">
+  <input type="search" name="search" value="{{ filters.search }}" placeholder="Parcel, owner, village, project">
+  <select name="district" aria-label="District">
+    <option value="">All districts</option>
+    {% for d in districts %}<option value="{{ d.code }}"{% if d.code == filters.district %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  <select name="project" aria-label="Project">
+    <option value="">All projects</option>
+    {% for p in projects %}<option value="{{ p.id }}"{% if p.id|stringformat:"s" == filters.project %} selected{% endif %}>{{ p.project_code }}</option>{% endfor %}
+  </select>
+  <select name="status" aria-label="Status">
+    <option value="">Any status</option>
+    {% for value, text in statuses %}<option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+  <a href="{% url 'portal:case_list' %}">Reset</a>
+</form>
+<section class="card">
+{% if page.object_list %}
+<div class="table-wrap"><table>
+  <thead><tr><th>Case</th><th>Project</th><th>Parcel</th><th>Village</th><th>Owner</th><th class="num">Acres</th><th>Status</th><th>Updated</th></tr></thead>
+  <tbody>
+  {% for case in page %}
+    <tr>
+      <td><a href="{% url 'portal:case_detail' case.id %}">#{{ case.id }}</a></td>
+      <td>{{ case.project.project_code }}</td>
+      <td>{{ case.parcel.parcel_code }}</td>
+      <td>{{ case.parcel.village }}</td>
+      <td>{{ case.parcel.owner_name }}</td>
+      <td class="num">{{ case.parcel.area_acres|floatformat:2 }}</td>
+      <td>{% include "portal/partials/_status_badge.html" with status=case.status label=case.get_status_display %}</td>
+      <td>{{ case.updated_at|date:"j M Y" }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% include "portal/partials/_pagination.html" %}
+{% else %}<p class="empty">No cases match these filters.</p>{% endif %}
+</section>
+{% endblock %}

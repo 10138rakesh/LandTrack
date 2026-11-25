@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Dashboard</h1>
+  <form method="get" class="inline-form">
+    <label for="district">District</label>
+    <select name="district" id="district" onchange="this.form.submit()">
+      <option value="">All districts</option>
+      {% for d in districts %}<option value="{{ d.code }}"{% if d.code == selected_district %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+    </select>
+    <noscript><button class="btn small" type="submit">Apply</button></noscript>
+  </form>
+</div>
+<p class="muted">
+  Session: dashboard viewed {{ visits }} time{{ visits|pluralize }} this session.
+  {% if cookie_district %}Preference cookie <code>last_district</code> = <b>{{ cookie_district }}</b>.{% else %}No district preference cookie set yet.{% endif %}
+</p>
+
+<section class="cards">
+  <article class="stat"><span>Total parcels</span><b>{{ summary.total_parcels }}</b></article>
+  <article class="stat"><span>Active projects</span><b>{{ summary.active_projects }}</b></article>
+  <article class="stat"><span>Submitted / pending cases</span><b>{{ summary.pending_cases }}</b></article>
+  <article class="stat"><span>Approved cases</span><b>{{ summary.approved_cases }}</b></article>
+  <article class="stat"><span>Area under acquisition</span><b>{{ summary.total_area_under_acquisition|floatformat:2 }} <small>acres</small></b></article>
+</section>
+
+<div class="grid-2">
+  <section class="card">
+    <h2>Case status distribution</h2>
+    {% if summary.total_cases %}
+    <table>
+      <thead><tr><th>Status</th><th class="num">Cases</th></tr></thead>
+      <tbody>
+      {% for row in summary.status_distribution %}
+        <tr><td>{% include "portal/partials/_status_badge.html" with status=row.status label=row.label %}</td><td class="num">{{ row.count }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}<p class="empty">No acquisition cases for this selection.</p>{% endif %}
+  </section>
+
+  <section class="card">
+    <h2>District summary</h2>
+    {% for row in summary.district_summary %}
+      {% if forloop.first %}<table><thead><tr><th>District</th><th class="num">Parcels</th><th class="num">Cases</th><th class="num">Acquired area (ac)</th></tr></thead><tbody>{% endif %}
+      <tr>
+        <td>{% if role == "Administrator" or role == "District Officer" %}<a href="{% url 'portal:district_report' row.code %}">{{ row.name }}</a>{% else %}{{ row.name }}{% endif %}</td>
+        <td class="num">{{ row.parcels }}</td><td class="num">{{ row.cases }}</td><td class="num">{{ row.acquisition_area|floatformat:2 }}</td>
+      </tr>
+      {% if forloop.last %}</tbody></table>{% endif %}
+    {% empty %}<p class="empty">No districts to show.</p>{% endfor %}
+  </section>
+</div>
+
+<section class="card">
+  <h2>Recent activity</h2>
+  {% for item in summary.recent_activity %}
+    {% if forloop.first %}<ul class="timeline">{% endif %}
+    <li>
+      <a href="{% url 'portal:case_detail' item.case_id %}">{{ item.parcel_code }}</a> ·
+      {% if item.previous_status %}{{ item.previous_status|label }} → {% endif %}<b>{{ item.new_status|label }}</b>
+      <small>by {{ item.changed_by }}, {{ item.created_at|timesince }} ago</small>
+    </li>
+    {% if forloop.last %}</ul>{% endif %}
+  {% empty %}<p class="empty">No activity yet.</p>{% endfor %}
+</section>
+{% endblock %}

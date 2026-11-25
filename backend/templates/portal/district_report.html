@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Report · {{ district.name }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>District report: {{ district.name }} <small class="muted">({{ district.code }})</small></h1>
+  <a class="btn" href="?export=csv{% if filters.status %}&amp;status={{ filters.status }}{% endif %}">Export CSV</a>
+</div>
+<form method="get" class="filters card">
+  <select name="status" aria-label="Status">
+    <option value="">Any status</option>
+    {% for value, text in statuses %}<option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+</form>
+<section class="cards">
+  <article class="stat"><span>Parcels</span><b>{{ summary.total_parcels }}</b></article>
+  <article class="stat"><span>Active projects</span><b>{{ summary.active_projects }}</b></article>
+  <article class="stat"><span>Cases</span><b>{{ summary.total_cases }}</b></article>
+  <article class="stat"><span>Area under acquisition</span><b>{{ summary.total_area_under_acquisition|floatformat:2 }} <small>ac</small></b></article>
+</section>
+<section class="card">
+  <h2>Project-wise status summary</h2>
+  {% for row in summary.project_summary %}
+    {% if forloop.first %}<div class="table-wrap"><table><thead><tr><th>Project</th><th>Status</th><th class="num">Cases</th><th class="num">Area (ac)</th><th>Breakdown</th></tr></thead><tbody>{% endif %}
+    <tr>
+      <td>{{ row.project_code }} — {{ row.name }}</td>
+      <td>{% include "portal/partials/_status_badge.html" with status=row.project_status %}</td>
+      <td class="num">{{ row.total_cases }}</td>
+      <td class="num">{{ row.total_area|floatformat:2 }}</td>
+      <td>{% for key, count in row.status_counts.items %}{% if count %}<span class="badge {{ key|status_class }}">{{ key|label }}: {{ count }}</span> {% endif %}{% endfor %}</td>
+    </tr>
+    {% if forloop.last %}</tbody></table></div>{% endif %}
+  {% empty %}<p class="empty">No projects have acquisition cases for this selection.</p>{% endfor %}
+</section>
+{% endblock %}

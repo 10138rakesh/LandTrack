@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% if mode == "edit" %}Edit parcel{% else %}Register parcel{% endif %}{% endblock %}
+{% block content %}
+<h1>{% if mode == "edit" %}Edit parcel {{ parcel.parcel_code }}{% else %}Register a land parcel{% endif %}</h1>
+<section class="card">
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "portal/partials/_form_fields.html" %}
+    <div class="actions">
+      <button class="btn" type="submit">{% if mode == "edit" %}Save changes{% else %}Register parcel{% endif %}</button>
+      <a href="{% if mode == 'edit' %}{% url 'portal:parcel_detail' parcel.id %}{% else %}{% url 'portal:parcel_list' %}{% endif %}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

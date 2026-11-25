@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% load portal_tags %}
+{% block title %}Parcels{% endblock %}
+{% block content %}
+<div class="page-head">
+  <h1>Land parcels <small class="muted">({{ total }})</small></h1>
+  <a class="btn" href="{% url 'portal:parcel_create' %}">+ Register parcel</a>
+</div>
+<form method="get" class="filters card">
+  <input type="search" name="search" value="{{ filters.search }}" placeholder="Parcel ID, survey no., owner, village, district">
+  <select name="district" aria-label="District">
+    <option value="">All districts</option>
+    {% for d in districts %}<option value="{{ d.code }}"{% if d.code == filters.district %} selected{% endif %}>{{ d.name }}</option>{% endfor %}
+  </select>
+  <select name="land_type" aria-label="Land type">
+    <option value="">Any land type</option>
+    {% for value, text in land_types %}<option value="{{ value }}"{% if value == filters.land_type %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  <select name="status" aria-label="Verification status">
+    <option value="">Any status</option>
+    {% for value, text in statuses %}<option value="{{ value }}"{% if value == filters.status %} selected{% endif %}>{{ text }}</option>{% endfor %}
+  </select>
+  <button class="btn" type="submit">Filter</button>
+  <a href="{% url 'portal:parcel_list' %}?district=">Reset</a>
+</form>
+<section class="card">
+{% if page.object_list %}
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Parcel</th><th>Survey no.</th><th>District</th><th>Village</th><th>Owner</th><th class="num">Acres</th><th>Land type</th><th>Verification</th></tr></thead>
+  <tbody>
+  {% for parcel in page %}
+    <tr>
+      <td><a href="{% url 'portal:parcel_detail' parcel.id %}">{{ parcel.parcel_code }}</a></td>
+      <td>{{ parcel.survey_number }}</td>
+      <td>{{ parcel.district.name }}</td>
+      <td>{{ parcel.village }}</td>
+      <td>{{ parcel.owner_name }}</td>
+      <td class="num">{{ parcel.area_acres|floatformat:2 }}</td>
+      <td>{{ parcel.get_land_type_display }}</td>
+      <td>{% include "portal/partials/_status_badge.html" with status=parcel.verification_status label=parcel.get_verification_status_display %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "portal/partials/_pagination.html" %}
+{% else %}
+<p class="empty">No parcels match these filters.</p>
+{% endif %}
+</section>
+{% endblock %}

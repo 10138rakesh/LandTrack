@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% block content %}
+<h1>My profile</h1>
+<section class="card">
+  <dl class="details">
+    <dt>Username</dt><dd>{{ user.username }}</dd>
+    <dt>Name</dt><dd>{{ user.get_full_name|default:"—" }}</dd>
+    <dt>Email</dt><dd>{{ user.email|default:"—" }}</dd>
+    <dt>Phone</dt><dd>{{ user.profile.phone|default:"—" }}</dd>
+    <dt>Role</dt><dd>{{ role|default:"No role assigned" }}</dd>
+    <dt>District</dt><dd>{{ user_district.name|default:"Not assigned" }}{% if user_district %} ({{ user_district.code }}){% endif %}</dd>
+    <dt>Last login</dt><dd>{{ user.last_login|date:"j M Y, H:i"|default:"—" }}</dd>
+  </dl>
+</section>
+{% endblock %}

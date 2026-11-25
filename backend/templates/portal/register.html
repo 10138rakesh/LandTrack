@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="card narrow">
+  <h1>Create a citizen account</h1>
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {% include "portal/partials/_form_fields.html" %}
+    <button class="btn" type="submit">Create account</button>
+  </form>
+  <p class="muted">Already registered? <a href="{% url 'portal:login' %}">Sign in</a>.</p>
+</section>
+{% endblock %}

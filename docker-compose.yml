@@ -1,0 +1,56 @@
+# Run everything with:  docker compose up --build
+#   App (React SPA)  http://localhost:8080/
+#   Template portal  http://localhost:8080/portal/
+#   Django admin     http://localhost:8080/admin/
+#   REST API         http://localhost:8080/api/   (also directly on http://localhost:8000/api/)
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${DB_NAME:-landtrack}
+      POSTGRES_USER: ${DB_USER:-landtrack}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-landtrack}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DJANGO_DEBUG: ${DJANGO_DEBUG:-false}
+      DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-docker-demo-secret-key-change-me-before-any-real-use}
+      DJANGO_ALLOWED_HOSTS: ${DJANGO_ALLOWED_HOSTS:-localhost,127.0.0.1,backend}
+      DJANGO_LOG_LEVEL: ${DJANGO_LOG_LEVEL:-INFO}
+      CSRF_TRUSTED_ORIGINS: ${CSRF_TRUSTED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:8080,http://127.0.0.1:8080}
+      DB_NAME: ${DB_NAME:-landtrack}
+      DB_USER: ${DB_USER:-landtrack}
+      DB_PASSWORD: ${DB_PASSWORD:-landtrack}
+      DB_HOST: db
+      DB_PORT: "5432"
+      SEED_DEMO_DATA: ${SEED_DEMO_DATA:-true}
+    volumes:
+      - media:/app/media
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    depends_on:
+      - backend
+    ports:
+      - "8080:80"
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  media:

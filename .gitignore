@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.pyc
+.env
+backend/media/
+backend/staticfiles/
+node_modules/
+frontend/dist/
+db.sqlite3
+*.tsbuildinfo
+skills/
+landtrack_project_specification.md
